@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0B1F3A">
+<title>事故調查百萬富翁 · Player</title>
+<style>
+:root{--cA:#E21B3C;--cB:#1368CE;--cC:#D89E00;--cD:#26890C;--gold:#F2B705;--mut:#AFC3DD}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:linear-gradient(160deg,#1B3F73,#0B1F3A 60%,#06111F);color:#fff;font-family:"Microsoft JhengHei","PingFang HK","Noto Sans TC","Segoe UI",Arial,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:12px 14px 18px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.logo{width:32px;height:32px;border-radius:50%;background:#E2231A;display:grid;place-items:center;font-weight:900}
+.top b{font-size:15px}.top small{display:block;color:var(--mut);font-size:11px}
+.me{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:14px;text-align:right}
+.me b{font-size:15px;display:block}
+#view{flex:1;display:flex;flex-direction:column}
+h2{font-size:22px;margin:6px 0}
+p.m{color:var(--mut);font-size:14px;line-height:1.5}
+input{width:100%;font-size:18px;padding:12px;border-radius:10px;border:0;margin:8px 0}
+.tbtn{display:block;width:100%;padding:15px;border:3px solid transparent;border-radius:12px;font-size:19px;font-weight:800;color:#fff;margin:7px 0}
+.tbtn.sel{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
+.go{width:100%;padding:16px;border:0;border-radius:12px;background:var(--gold);font-size:19px;font-weight:900;margin-top:8px;color:#111}
+.hdr{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mut);margin-bottom:6px}
+.hdr b{color:#fff;font-size:16px}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:10px}
+.bar i{display:block;height:100%;background:var(--gold);transition:width .25s linear}
+.grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;min-height:300px}
+.tile{border:0;border-radius:14px;color:#fff;font-size:56px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 5px 0 rgba(0,0,0,.3);transition:transform .08s}
+.tile small{font-size:22px}
+.tile:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.tile:disabled{opacity:.18}
+.tile.sel{outline:5px solid #fff;outline-offset:-5px}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.huge{font-size:96px;font-weight:900;line-height:1}
+.corner{width:170px;height:170px;border-radius:24px;display:grid;place-items:center;font-size:80px;font-weight:900}
+.big{font-size:26px;font-weight:900}
+.res{width:100%;border-radius:18px;padding:22px 14px}
+.res.ok{background:#26890C}.res.no{background:#B3122E}
+.chip{display:inline-block;margin:4px;padding:6px 12px;border-radius:16px;background:rgba(255,255,255,.18);font-size:15px;font-weight:800}
+.f50{width:100%;padding:12px;border-radius:12px;border:2px dashed #fff;background:transparent;color:#fff;font-weight:800;font-size:15px;margin-top:10px}
+.f50:disabled{opacity:.3}
+.lb{width:100%;margin-top:8px}.lb .r{display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;background:rgba(255,255,255,.07);margin:6px 0;font-size:16px}
+.lb .r b{flex:1;text-align:left}.dot{width:14px;height:14px;border-radius:50%;flex:0 0 auto}
+.msg{min-height:18px;color:#ffb3b3;font-size:13px;text-align:center;margin-top:6px}
+.snd{background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:12px;padding:3px 8px;font-size:12px;margin-left:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="logo">M</div><div><b>事故調查百萬富翁</b><small>Incident Investigation Millionaire</small></div><div class="me" id="me"></div><button type="button" class="snd" id="snd" aria-label="Sound">🔊</button></div>
+  <div id="view"></div>
+  <div class="msg" id="msg" aria-live="polite"></div>
+</div>
+<script>/* Minimal MQTT 3.1.1 over WebSocket client (QoS 0, retain) – no external library. */
+var BROKERS=[
+  {name:'HiveMQ',url:'wss://broker.hivemq.com:8884/mqtt'},
+  {name:'EMQX',url:'wss://broker.emqx.io:8084/mqtt'},
+  {name:'Mosquitto',url:'wss://test.mosquitto.org:8081'}
+];
+function MiniMQTT(url,onMsg,onState){
+  var self=this,ws=null,buf=new Uint8Array(0),ping=null,pid=1,subs=[],closed=false,retry=null;
+  self.connected=false;
+  var enc=new TextEncoder(),dec=new TextDecoder();
+  function str(s){var b=enc.encode(s);var o=new Uint8Array(b.length+2);o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o;}
+  function cat(a){var n=0;a.forEach(function(x){n+=x.length;});var o=new Uint8Array(n),i=0;a.forEach(function(x){o.set(x,i);i+=x.length;});return o;}
+  function len(n){var o=[];do{var d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d);}while(n>0);return new Uint8Array(o);}
+  function pkt(h,body){return cat([new Uint8Array([h]),len(body.length),body]);}
+  function send(p){if(ws&&ws.readyState===1)ws.send(p);}
+  function open(){
+    try{ws=new WebSocket(url,['mqtt']);}catch(e){onState&&onState('error');schedule();return;}
+    ws.binaryType='arraybuffer';
+    ws.onopen=function(){
+      var cid='iim'+Math.random().toString(36).slice(2,12);
+      var vh=cat([str('MQTT'),new Uint8Array([4,2,0,30])]);
+      send(pkt(0x10,cat([vh,str(cid)])));
+    };
+    ws.onmessage=function(ev){buf=cat([buf,new Uint8Array(ev.data)]);parse();};
+    ws.onclose=function(){self.connected=false;clearInterval(ping);onState&&onState('closed');schedule();};
+    ws.onerror=function(){onState&&onState('error');};
+  }
+  function schedule(){if(closed)return;clearTimeout(retry);retry=setTimeout(open,2000);}
+  function parse(){
+    while(buf.length>=2){
+      var mul=1,rl=0,i=1,d;
+      do{if(i>=buf.length)return;d=buf[i++];rl+=(d&127)*mul;mul*=128;}while(d&128);
+      if(buf.length<i+rl)return;
+      var h=buf[0],body=buf.slice(i,i+rl);buf=buf.slice(i+rl);
+      var t=h>>4;
+      if(t===2){self.connected=true;subs.forEach(doSub);clearInterval(ping);ping=setInterval(function(){send(new Uint8Array([0xC0,0]));},20000);onState&&onState('connected');}
+      else if(t===3){var tl=(body[0]<<8)|body[1];var topic=dec.decode(body.slice(2,2+tl));var off=2+tl;if((h>>1)&3)off+=2;
+        var pl=dec.decode(body.slice(off));try{onMsg(topic,pl);}catch(e){console.error(e);}}
+    }
+  }
+  function doSub(t){var id=pid++;send(pkt(0x82,cat([new Uint8Array([id>>8,id&255]),str(t),new Uint8Array([0])])));}
+  self.subscribe=function(t){subs.push(t);if(self.connected)doSub(t);};
+  self.publish=function(topic,payload,retain){var b=typeof payload==='string'?enc.encode(payload):payload;send(pkt(0x30|(retain?1:0),cat([str(topic),b])));};
+  self.close=function(){closed=true;clearInterval(ping);try{send(new Uint8Array([0xE0,0]));ws.close();}catch(e){}};
+  open();
+}
+function brokerUrl(b){
+  var q=new URLSearchParams(location.search);
+  if(q.get('broker'))return q.get('broker');
+  var i=parseInt(b,10);return (BROKERS[i]||BROKERS[0]).url;
+}
+</script>
+<script>/* 5 synthesised sound effects (Web Audio) – no audio files needed */
+var SFX=(function(){
+  var ac=null,on=true,master=null;
+  function ctx(){if(!ac){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=0.6;master.connect(ac.destination);}if(ac.state==='suspended')ac.resume();return ac;}
+  function tone(f,t0,d,type,vol,f2){var a=ctx();if(!a||!on)return;var o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,a.currentTime+t0);
+    if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+d);
+    g.gain.setValueAtTime(0.0001,a.currentTime+t0);g.gain.exponentialRampToValueAtTime(vol||0.3,a.currentTime+t0+0.01);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+t0+d);
+    o.connect(g);g.connect(master);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d+0.05);}
+  function noise(t0,d,vol,hp){var a=ctx();if(!a||!on)return;var n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(var i=0;i<n;i++)x[i]=Math.random()*2-1;
+    var s=a.createBufferSource();s.buffer=b;var f=a.createBiquadFilter();f.type='highpass';f.frequency.value=hp||1000;var g=a.createGain();
+    g.gain.setValueAtTime(vol||0.2,a.currentTime+t0);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+t0+d);s.connect(f);f.connect(g);g.connect(master);s.start(a.currentTime+t0);}
+  return {
+    unlock:function(){ctx();},
+    setOn:function(v){on=!!v;},isOn:function(){return on;},
+    /* 1 加入 Join chime */
+    join:function(){tone(880,0,0.12,'triangle',0.25);tone(1320,0.08,0.18,'triangle',0.25);},
+    /* 2 開題 Question start: whoosh + gong */
+    start:function(){noise(0,0.35,0.15,600);tone(196,0.25,1.4,'sine',0.35);tone(392,0.25,1.0,'sine',0.12);tone(588,0.25,0.7,'sine',0.06);},
+    /* 3 倒數 Tick / heartbeat (urgent = last 5 s) */
+    tick:function(urgent){if(urgent){tone(70,0,0.16,'sine',0.6);tone(60,0.18,0.2,'sine',0.45);tone(1200,0,0.04,'square',0.06);}else{tone(1500,0,0.03,'square',0.07);}},
+    timeup:function(){tone(220,0,0.5,'sawtooth',0.18);tone(165,0.12,0.6,'sawtooth',0.18);},
+    /* 4 揭曉 Drum roll → correct / wrong */
+    drumroll:function(d){d=d||1.6;var n=Math.floor(d/0.05);for(var i=0;i<n;i++){noise(i*0.05,0.06,0.05+0.12*i/n,300);tone(90,i*0.05,0.05,'triangle',0.06+0.1*i/n);}},
+    correct:function(){[523,659,784,1047].forEach(function(f,i){tone(f,i*0.09,0.35,'triangle',0.28);});noise(0.3,0.4,0.08,4000);},
+    wrong:function(){tone(140,0,0.5,'sawtooth',0.25);tone(110,0.05,0.55,'square',0.12);},
+    /* 5 排行榜 Leaderboard sting / winner fanfare */
+    board:function(){noise(0,0.5,0.1,2000);[392,523,659].forEach(function(f,i){tone(f,0.05+i*0.12,0.5,'triangle',0.22);});},
+    fanfare:function(){var s=[[523,0],[523,0.15],[523,0.3],[659,0.45],[784,0.75],[659,1.0],[784,1.15],[1047,1.4]];s.forEach(function(p){tone(p[0],p[1],0.35,'sawtooth',0.12);tone(p[0]/2,p[1],0.35,'triangle',0.15);});noise(1.4,1.2,0.12,5000);}
+  };
+})();
+</script>
+<script>
+(function(){
+var TEAMS=[{id:'R',zh:'紅隊',en:'Red',c:'#E2231A'},{id:'B',zh:'藍隊',en:'Blue',c:'#1F5FBF'},{id:'G',zh:'金隊',en:'Gold',c:'#E0A100'}];
+var LET=['A','B','C','D'],SHP=['▲','◆','●','■'],CC=['var(--cA)','var(--cB)','var(--cC)','var(--cD)'];
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var qs=new URLSearchParams(location.search);
+var room=(qs.get('r')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5),broker=qs.get('b')||'0';
+var pid=null,name='',team='',client=null,st=null,stAt=0,lastKey='',myPick=null,joined=false,lastRevealKey='';
+function L(k,v){try{if(v===undefined)return localStorage.getItem('iimp_'+room+'_'+k);localStorage.setItem('iimp_'+room+'_'+k,v);}catch(e){return null;}}
+function msg(t){$('msg').textContent=t||'';}
+function teamOf(id){return TEAMS.filter(function(t){return t.id===id;})[0]||TEAMS[0];}
+function send(o){if(!client||!client.connected){msg('連線中… Connecting…');return false;}o.p=pid;client.publish('iim/'+room+'/u',JSON.stringify(o),false);return true;}
+$('snd').addEventListener('click',function(){SFX.unlock();SFX.setOn(!SFX.isOn());this.textContent=SFX.isOn()?'🔊':'🔇';});
+function roomView(){
+  $('view').innerHTML='<h2>輸入遊戲代碼 Game PIN</h2><p class="m">請睇大螢幕上的 5 位代碼。</p><input id="pin" maxlength="5" autocomplete="off" style="text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:28px" aria-label="Game PIN"><button type="button" class="go" id="pinGo">確定 OK</button>';
+  $('pinGo').addEventListener('click',function(){var v=$('pin').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length!==5){msg('代碼要 5 個字 PIN must be 5 characters');return;}room=v;msg('');start();});
+}
+function joinView(){
+  $('me').innerHTML='';
+  $('view').innerHTML='<h2>加入遊戲 Join</h2><p class="m">遊戲代碼 PIN：<b style="color:#fff">'+room+'</b></p><input id="nm" maxlength="16" placeholder="名字 Name" value="'+esc(name)+'" aria-label="Name">'+
+    TEAMS.map(function(t){return '<button type="button" class="tbtn'+(team===t.id?' sel':'')+'" data-t="'+t.id+'" style="background:'+t.c+'">'+t.zh+' '+t.en+'</button>';}).join('')+'<button type="button" class="go" id="join">加入 Join ▶</button>';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-t]'),function(b){b.addEventListener('click',function(){team=b.dataset.t;Array.prototype.forEach.call(document.querySelectorAll('[data-t]'),function(x){x.classList.toggle('sel',x===b);});});});
+  $('join').addEventListener('click',function(){SFX.unlock();name=$('nm').value.trim();if(!name){msg('請輸入名字 Please enter your name');return;}if(!team){msg('請揀隊伍 Please pick a team');return;}
+    if(send({k:'join',n:name,t:team})){L('name',name);L('team',team);joined=true;msg('加入中… Joining…');lastKey='';render();}});
+}
+function me(){return st&&st.p?st.p[pid]:null;}
+function remaining(){if(!st)return 0;return Math.max(0,st.rem-(Date.now()-stAt));}
+function leaderboard(){var ts=st.ts||{};return '<div class="lb">'+TEAMS.slice().sort(function(a,b){return (ts[b.id]||0)-(ts[a.id]||0);}).map(function(t,i){var m=me();return '<div class="r"><span>'+(i+1)+'</span><span class="dot" style="background:'+t.c+'"></span><b>'+t.zh+' '+t.en+(m&&m.t===t.id?' （你隊）':'')+'</b><span style="font-weight:900">'+(ts[t.id]||0)+'</span></div>';}).join('')+'</div>';}
+function render(){
+  if(!room){roomView();return;}
+  if(!st){$('view').innerHTML='<div class="center"><div class="big">連線中…</div><p class="m">Connecting to game '+room+'…<br>如長時間未能連線，請確認大螢幕代碼正確。</p></div>';return;}
+  var m=me();
+  if(!m){if(!joined){if(lastKey!=='join'){lastKey='join';joinView();}}else{$('view').innerHTML='<div class="center"><div class="big">加入中… Joining…</div></div>';lastKey='';}return;}
+  msg('');var t=teamOf(m.t);$('me').innerHTML=esc(m.n)+' · '+t.zh+'<b>'+m.s+' 分 · #'+m.k+'</b>';$('me').style.background=t.c;
+  var ph=st.ph,key=[ph,st.q,m.a,m.w,JSON.stringify(st.rm||{}),JSON.stringify(st.fu||{}),m.s,m.r?m.r.pts:''].join('|');
+  if(key===lastKey)return;lastKey=key;var v=$('view');
+  if(ph==='lobby'||ph==='rules'){v.innerHTML='<div class="center"><div class="huge">✅</div><div class="big">已加入！ You are in!</div><p class="m">'+t.zh+' '+t.en+' · 睇大螢幕，等主持人開始<br>Watch the big screen.</p><p class="m">計分方法 Scoring：'+(st.mode==='A'?'A 速度＋連勝':'B 四角信心＋說服')+'</p></div>';return;}
+  if(ph==='final'){v.innerHTML='<div class="center"><div class="huge">🏁</div><div class="big">你排第 '+m.k+' 名 · '+m.s+' 分</div>'+leaderboard()+'</div>';return;}
+  var hdr='<div class="hdr"><span>第 <b>'+(st.q+1)+'</b> / '+st.n+' 題'+(st.q===st.n-1?' ⭐雙倍':'')+'</span><span id="tt"></span></div>';
+  var removed=(st.rm||{})[m.t]||[];
+  var canPick=(ph==='question'&&(st.mode==='B'||m.a<0))||(ph==='switch'&&m.a>=0&&!m.w);
+  if(ph==='question'||ph==='switch'){
+    if(!canPick&&m.a>=0){v.innerHTML=hdr+'<div class="bar"><i id="tb"></i></div><div class="center"><p class="m">'+(ph==='switch'?'已轉角 Switched':'已鎖定 Locked in')+'</p><div class="corner" style="background:'+CC[m.a]+'">'+SHP[m.a]+'</div><div class="big">請行去 '+LET[m.a]+' 角！</div><p class="m">Go to corner '+LET[m.a]+'</p></div>';return;}
+    if(ph==='switch'&&m.a<0){v.innerHTML=hdr+'<div class="center"><div class="big">今題未有作答</div><p class="m">No answer this round.</p></div>';return;}
+    var used=st.fu&&st.fu[m.t]!=null;
+    v.innerHTML=hdr+'<div class="bar"><i id="tb"></i></div>'+(ph==='switch'?'<p class="m" style="text-align:center;margin-bottom:8px">🔄 被說服？可以轉角一次 Switch once if persuaded</p>':'')+
+      '<div class="grid">'+[0,1,2,3].map(function(i){return '<button type="button" class="tile'+(m.a===i?' sel':'')+'" data-o="'+i+'" style="background:'+CC[i]+'" '+(removed.indexOf(i)>=0||(ph==='switch'&&m.a===i)?'disabled':'')+' aria-label="'+LET[i]+'">'+SHP[i]+'<small>'+LET[i]+'</small></button>';}).join('')+'</div>'+
+      (ph==='question'?'<button type="button" class="f50" id="f50" '+(used?'disabled':'')+'>'+(used?'50:50 已使用 used':'🎯 全隊 50:50（每隊一次）')+'</button>':'')+
+      (ph==='question'&&st.mode==='B'&&m.a>=0?'<p class="m" style="text-align:center;margin-top:6px">已揀 '+LET[m.a]+'，時限內可改 · You can change until time is up</p>':'');
+    Array.prototype.forEach.call(v.querySelectorAll('[data-o]'),function(b){b.addEventListener('click',function(){pick(+b.dataset.o);});});
+    var f=$('f50');if(f&&!used)f.addEventListener('click',function(){if(confirm('全隊只可用一次，確定？ Use your team 50:50 now?'))send({k:'f'});});
+    return;}
+  if(ph==='explain'){v.innerHTML=hdr+'<div class="center">'+(m.a>=0?'<div class="corner" style="background:'+CC[m.a]+'">'+SHP[m.a]+'</div><div class="big">你揀咗 '+LET[m.a]+'</div><p class="m">🔒 每隊 10 秒解說，準備講出你的證據！<br>Be ready to explain your evidence.</p>':'<div class="huge">⏰</div><div class="big">時間到 Time up</div><p class="m">今題未有作答</p>')+'</div>';return;}
+  if(ph==='reveal'||ph==='board'){
+    var r=m.r||{ok:0,pts:0};var tags=(r.st>=2?'<span class="chip">🔥 連勝 '+r.st+'</span>':'')+(r.bv?'<span class="chip">🦁 勇者 +300</span>':'')+(r.sw?'<span class="chip">🔄 被說服</span>':'');
+    v.innerHTML=hdr+'<div class="center"><div class="res '+(r.ok?'ok':'no')+'"><div class="huge">'+(r.ok?'✔':'✖')+'</div><div class="big">'+(r.ok?'答啱！Correct!':(m.a<0?'未作答 No answer':'答錯 Incorrect'))+'</div><div class="big" style="margin-top:6px">+'+(r.pts||0)+'</div>'+tags+'</div><p class="m">答案 Answer：<b style="color:#fff">'+(st.ans!=null?SHP[st.ans]+' '+LET[st.ans]:'')+'</b> · 總分 '+m.s+' · 第 '+m.k+' 名</p>'+leaderboard()+'</div>';
+    var rk=st.q+'|'+ph;if(ph==='reveal'&&lastRevealKey!==st.q+''){lastRevealKey=st.q+'';if(r.ok){SFX.correct();try{navigator.vibrate&&navigator.vibrate([60,40,60]);}catch(e){}}else{SFX.wrong();try{navigator.vibrate&&navigator.vibrate(300);}catch(e){}}}
+    return;}
+}
+function pick(i){if(!st)return;SFX.unlock();if(send({k:'a',q:st.q,c:i})){var m=me();if(m){m.a=i;if(st.ph==='switch')m.w=1;}lastKey='';render();try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}SFX.join();}}
+var lastSec=-1;
+setInterval(function(){if(!st||(st.ph!=='question'&&st.ph!=='switch'))return;var left=remaining()/1000,b=$('tb'),tt=$('tt');if(b)b.style.width=Math.min(100,left/Math.max(1,st.dur)*100)+'%';if(tt)tt.textContent='⏱ '+Math.ceil(left)+'s';
+  var s=Math.ceil(left);if(s!==lastSec){lastSec=s;if(s>0&&s<=5)SFX.tick(true);}},250);
+function start(){
+  pid=L('pid');if(!pid){pid='p'+Math.random().toString(36).slice(2,10);L('pid',pid);}
+  name=L('name')||'';team=L('team')||'';
+  if(history.replaceState){var u=new URL(location.href);u.searchParams.set('r',room);u.searchParams.set('b',broker);history.replaceState(null,'',u.toString());}
+  render();
+  client=new MiniMQTT(brokerUrl(broker),function(topic,pl){if(!pl)return;try{st=JSON.parse(pl);stAt=Date.now();}catch(e){return;}
+      var m=me();if(m)joined=true;else if(joined&&name&&team){send({k:'join',n:name,t:team});}
+      render();},
+    function(s){if(s==='connected'){msg('');if(joined||(name&&team&&L('joined')))send({k:'hi'});}else msg('連線中斷，重試中… Reconnecting…');});
+  client.subscribe('iim/'+room+'/s');
+}
+var oj=null;
+setInterval(function(){var m=me();if(m&&L('joined')!=='1')L('joined','1');},2000);
+if(room){if(L('joined')==='1'){joined=true;}start();}else render();
+})();
+</script>
+</body>
+</html>
