@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0B1F3A">
-<title>事故調查百萬富翁 · Player</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<title>事故調查 Incident Investigation · Player</title>
 <style>
 :root{--cA:#E21B3C;--cB:#1368CE;--cC:#D89E00;--cD:#26890C;--gold:#F2B705;--mut:#AFC3DD}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{background:linear-gradient(160deg,#1B3F73,#0B1F3A 60%,#06111F);color:#fff;font-family:"Microsoft JhengHei","PingFang HK","Noto Sans TC","Segoe UI",Arial,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 .wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:12px 14px 18px}
-.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.logo{width:32px;height:32px;border-radius:50%;background:#E2231A;display:grid;place-items:center;font-weight:900}
-.top b{font-size:15px}.top small{display:block;color:var(--mut);font-size:11px}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.top .ttl{font-size:17px;font-weight:900;line-height:1.2}
 .me{margin-left:auto;font-size:13px;padding:5px 10px;border-radius:14px;font-weight:700}
 #view{flex:1;display:flex;flex-direction:column}
 h2{font-size:22px;margin:6px 0}
@@ -24,16 +24,18 @@ input{width:100%;font-size:18px;padding:12px;border-radius:10px;border:0;margin:
 .go{width:100%;padding:16px;border:0;border-radius:12px;background:var(--gold);font-size:19px;font-weight:900;margin-top:8px;color:#111}
 .hdr{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mut);margin-bottom:6px}
 .hdr b{color:#fff;font-size:16px}
-.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:10px}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:8px}
 .bar i{display:block;height:100%;background:var(--gold);transition:width .25s linear}
+.note{text-align:center;font-size:14px;margin-bottom:8px;color:#fff;min-height:20px}
 .grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;min-height:300px}
-.tile{border:0;border-radius:14px;color:#fff;font-size:56px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.tile{border:0;border-radius:14px;color:#fff;font-size:56px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 5px 0 rgba(0,0,0,.3);transition:opacity .2s,transform .1s}
 .tile small{font-size:22px}
-.tile:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
-.tile:disabled{opacity:.18}
+.tile:active{transform:translateY(3px)}
+.tile:disabled{opacity:.15}
+.tile.sel{outline:6px solid #fff;outline-offset:-6px;transform:scale(1.03)}
+.tile.dim{opacity:.45}
 .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
 .huge{font-size:96px;font-weight:900;line-height:1}
-.corner{width:170px;height:170px;border-radius:24px;display:grid;place-items:center;font-size:80px;font-weight:900}
 .big{font-size:26px;font-weight:900}
 .res{width:100%;border-radius:18px;padding:22px 14px}
 .res.ok{background:#26890C}.res.no{background:#B3122E}
@@ -48,7 +50,7 @@ input{width:100%;font-size:18px;padding:12px;border-radius:10px;border:0;margin:
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><div class="logo">M</div><div><b>事故調查百萬富翁</b><small>Incident Investigation Millionaire</small></div><div class="me" id="me"></div><button type="button" class="snd" id="snd" aria-label="Sound">🔊</button></div>
+  <div class="top"><div class="ttl">事故調查 Incident Investigation</div><div class="me" id="me"></div><button type="button" class="snd" id="snd" aria-label="Sound">🔊</button></div>
   <div id="view"></div>
   <div class="msg" id="msg" aria-live="polite"></div>
 </div>
@@ -95,12 +97,11 @@ function MiniMQTT(url,onMsg,onState){
 }
 function brokerUrl(b){var q=new URLSearchParams(location.search);if(q.get('broker'))return q.get('broker');var i=parseInt(b,10);return (BROKERS[i]||BROKERS[0]).url;}
 </script>
-<script>/* 5 synthesised sound effects (Web Audio) – no audio files needed */
+<script>/* Synthesised sound effects (Web Audio) */
 var SFX=(function(){
   var ac=null,on=true,master=null;
   function ctx(){if(!ac){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=0.6;master.connect(ac.destination);}if(ac.state==='suspended')ac.resume();return ac;}
-  function tone(f,t0,d,type,vol,f2){var a=ctx();if(!a||!on)return;var o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,a.currentTime+t0);
-    if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+d);
+  function tone(f,t0,d,type,vol){var a=ctx();if(!a||!on)return;var o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,a.currentTime+t0);
     g.gain.setValueAtTime(0.0001,a.currentTime+t0);g.gain.exponentialRampToValueAtTime(vol||0.3,a.currentTime+t0+0.01);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+t0+d);
     o.connect(g);g.connect(master);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d+0.05);}
   function noise(t0,d,vol,hp){var a=ctx();if(!a||!on)return;var n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(var i=0;i<n;i++)x[i]=Math.random()*2-1;
@@ -109,27 +110,22 @@ var SFX=(function(){
   return {
     unlock:function(){ctx();},setOn:function(v){on=!!v;},isOn:function(){return on;},
     join:function(){tone(880,0,0.12,'triangle',0.25);tone(1320,0.08,0.18,'triangle',0.25);},
-    start:function(){noise(0,0.35,0.15,600);tone(196,0.25,1.4,'sine',0.35);tone(392,0.25,1.0,'sine',0.12);tone(588,0.25,0.7,'sine',0.06);},
-    tick:function(urgent){if(urgent){tone(70,0,0.16,'sine',0.6);tone(60,0.18,0.2,'sine',0.45);tone(1200,0,0.04,'square',0.06);}else{tone(1500,0,0.03,'square',0.07);}},
-    timeup:function(){tone(220,0,0.5,'sawtooth',0.18);tone(165,0.12,0.6,'sawtooth',0.18);},
-    drumroll:function(d){d=d||1.6;var n=Math.floor(d/0.05);for(var i=0;i<n;i++){noise(i*0.05,0.06,0.05+0.12*i/n,300);tone(90,i*0.05,0.05,'triangle',0.06+0.1*i/n);}},
+    tick:function(){tone(70,0,0.16,'sine',0.6);tone(60,0.18,0.2,'sine',0.45);tone(1200,0,0.04,'square',0.06);},
     correct:function(){[523,659,784,1047].forEach(function(f,i){tone(f,i*0.09,0.35,'triangle',0.28);});noise(0.3,0.4,0.08,4000);},
-    wrong:function(){tone(140,0,0.5,'sawtooth',0.25);tone(110,0.05,0.55,'square',0.12);},
-    board:function(){noise(0,0.5,0.1,2000);[392,523,659].forEach(function(f,i){tone(f,0.05+i*0.12,0.5,'triangle',0.22);});},
-    fanfare:function(){var s=[[523,0],[523,0.15],[523,0.3],[659,0.45],[784,0.75],[659,1.0],[784,1.15],[1047,1.4]];s.forEach(function(p){tone(p[0],p[1],0.35,'sawtooth',0.12);tone(p[0]/2,p[1],0.35,'triangle',0.15);});noise(1.4,1.2,0.12,5000);}
+    wrong:function(){tone(140,0,0.5,'sawtooth',0.25);tone(110,0.05,0.55,'square',0.12);}
   };
 })();
 </script>
 <script>
 (function(){
-var TEAMS=[{id:'R',zh:'紅隊',en:'Red',c:'#E2231A'},{id:'B',zh:'藍隊',en:'Blue',c:'#1F5FBF'},{id:'G',zh:'金隊',en:'Gold',c:'#E0A100'}];
+var TEAMS=[{id:'R',zh:'Group A',c:'#E2231A'},{id:'B',zh:'Group B',c:'#1F5FBF'},{id:'G',zh:'Group D',c:'#2E9E5B'}];
 var LET=['A','B','C','D'],SHP=['▲','◆','●','■'],CC=['var(--cA)','var(--cB)','var(--cC)','var(--cD)'];
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 var qs=new URLSearchParams(location.search);
 var room=(qs.get('r')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5),broker=qs.get('b')||'0';
-var pid=null,name='',team='',client=null,st=null,stAt=0,lastKey='',joined=false,lastReveal='';
-function L(k,v){try{if(v===undefined)return localStorage.getItem('iimp_'+room+'_'+k);localStorage.setItem('iimp_'+room+'_'+k,v);}catch(e){return null;}}
+var pid=null,name='',team='',client=null,st=null,stAt=0,lastKey='',joined=false,lastReveal='',localPick=null,localQ=null;
+function L(k,v){try{if(v===undefined)return localStorage.getItem('iimp5_'+room+'_'+k);localStorage.setItem('iimp5_'+room+'_'+k,v);}catch(e){return null;}}
 function msg(t){$('msg').textContent=t||'';}
 function teamOf(id){return TEAMS.filter(function(t){return t.id===id;})[0]||TEAMS[0];}
 function send(o){if(!client||!client.connected){msg('連線中… Connecting…');return false;}o.p=pid;client.publish('iim/'+room+'/u',JSON.stringify(o),false);return true;}
@@ -138,36 +134,42 @@ $('snd').addEventListener('click',function(){SFX.unlock();SFX.setOn(!SFX.isOn())
 function roomView(){
   $('view').innerHTML='<h2>輸入遊戲代碼 Game PIN</h2><p class="m">請睇大螢幕上的 5 位代碼。</p><input id="pin" maxlength="5" autocomplete="off" style="text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:28px" aria-label="Game PIN"><button type="button" class="go" id="pinGo">確定 OK</button>';
   $('pinGo').addEventListener('click',function(){var v=$('pin').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length!==5){msg('代碼要 5 個字 PIN must be 5 characters');return;}room=v;msg('');start();});}
-function joinView(){$('me').innerHTML='';
+function joinView(){$('me').innerHTML='';$('me').style.background='transparent';
   $('view').innerHTML='<h2>加入遊戲 Join</h2><p class="m">遊戲代碼 PIN：<b style="color:#fff">'+room+'</b></p><input id="nm" maxlength="16" placeholder="名字 Name" value="'+esc(name)+'" aria-label="Name">'+
-    TEAMS.map(function(t){return '<button type="button" class="tbtn'+(team===t.id?' sel':'')+'" data-t="'+t.id+'" style="background:'+t.c+'">'+t.zh+' '+t.en+'</button>';}).join('')+'<button type="button" class="go" id="join">加入 Join ▶</button>';
+    TEAMS.map(function(t){return '<button type="button" class="tbtn'+(team===t.id?' sel':'')+'" data-t="'+t.id+'" style="background:'+t.c+'">'+t.zh+'</button>';}).join('')+'<button type="button" class="go" id="join">加入 Join ▶</button>';
   Array.prototype.forEach.call(document.querySelectorAll('[data-t]'),function(b){b.addEventListener('click',function(){team=b.dataset.t;Array.prototype.forEach.call(document.querySelectorAll('[data-t]'),function(x){x.classList.toggle('sel',x===b);});});});
-  $('join').addEventListener('click',function(){SFX.unlock();name=$('nm').value.trim();if(!name){msg('請輸入名字 Please enter your name');return;}if(!team){msg('請揀隊伍 Please pick a team');return;}
+  $('join').addEventListener('click',function(){SFX.unlock();name=$('nm').value.trim();if(!name){msg('請輸入名字 Please enter your name');return;}if(!team){msg('請揀組別 Please pick a group');return;}
     if(send({k:'join',n:name,t:team})){L('name',name);L('team',team);joined=true;msg('加入中… Joining…');lastKey='';render();}});}
 function me(){return st&&st.p?st.p[pid]:null;}
-function remaining(){return st?Math.max(0,st.rem-(Date.now()-stAt)):0;}
-function leaderboard(){var ts=st.ts||{},m=me();return '<div class="lb">'+TEAMS.slice().sort(function(a,b){return (ts[b.id]||0)-(ts[a.id]||0);}).map(function(t,i){return '<div class="r"><span>'+(i+1)+'</span><span class="dot" style="background:'+t.c+'"></span><b>'+t.zh+' '+t.en+(m&&m.t===t.id?' （你隊）':'')+'</b><span style="font-weight:900">'+(ts[t.id]||0)+'</span></div>';}).join('')+'</div>';}
+function remaining(){return st?Math.max(0,st.rem-(st.pz?0:(Date.now()-stAt))):0;}
+function leaderboard(){var ts=st.ts||{},m=me();return '<div class="lb">'+TEAMS.slice().sort(function(a,b){return (ts[b.id]||0)-(ts[a.id]||0);}).map(function(t,i){return '<div class="r"><span>'+(i+1)+'</span><span class="dot" style="background:'+t.c+'"></span><b>'+t.zh+(m&&m.t===t.id?' （你組）':'')+'</b><span style="font-weight:900">'+(ts[t.id]||0)+'</span></div>';}).join('')+'</div>';}
 function nextBoardTxt(){var nb=(st.nextBoard||[]);return nb.length?'分數將於第 '+nb[0]+' 題後公布 · Scores after Q'+nb[0]:'最後結果即將揭曉 · Final result soon';}
+function myAns(m){if(localQ===st.q&&localPick!=null)return localPick;return m.a;}
 function render(){
   if(!room){roomView();return;}
   if(!st){$('view').innerHTML='<div class="center"><div class="big">連線中…</div><p class="m">Connecting to game '+room+'…<br>如長時間未能連線，請確認大螢幕代碼正確。</p></div>';return;}
   var m=me();
   if(!m){if(!joined){if(lastKey!=='join'){lastKey='join';joinView();}}else{$('view').innerHTML='<div class="center"><div class="big">加入中… Joining…</div></div>';lastKey='';}return;}
   msg('');var t=teamOf(m.t);$('me').textContent=m.n+' · '+t.zh+(m.s!=null?' · '+m.s+' 分 #'+m.k:'');$('me').style.background=t.c;
-  var ph=st.ph,key=[ph,st.q,m.a,JSON.stringify(st.rm||{}),JSON.stringify(st.fu||{}),m.s,m.r?m.r.pts:''].join('|');
+  var ph=st.ph;if(localQ!==st.q){localQ=st.q;localPick=null;}
+  if(localPick!=null&&m.a===localPick)localPick=null;
+  var a=myAns(m);
+  var key=[ph,st.q,a,st.pz,JSON.stringify(st.rm||{}),JSON.stringify(st.fu||{}),m.s,m.r?m.r.pts:''].join('|');
   if(key===lastKey)return;lastKey=key;var v=$('view');
-  if(ph==='lobby'||ph==='rules'){v.innerHTML='<div class="center"><div class="huge">✅</div><div class="big">已加入！ You are in!</div><p class="m">'+t.zh+' '+t.en+' · 睇大螢幕，等主持人開始<br>Watch the big screen.</p><p class="m">答啱 500–1000 分（越快越高）· 連勝加分 · 只可答一次</p></div>';return;}
+  if(ph==='lobby'||ph==='rules'){v.innerHTML='<div class="center"><div class="huge">✅</div><div class="big">已加入！ You are in!</div><p class="m">'+t.zh+' · 睇大螢幕，等主持人開始<br>Watch the big screen.</p><p class="m">答啱 500–1000 分（越快越高）· 連勝加分<br>揭曉前可以改答案</p></div>';return;}
   if(ph==='final'){v.innerHTML='<div class="center"><div class="huge">🏁</div><div class="big">你排第 '+m.k+' 名 · '+m.s+' 分</div>'+leaderboard()+'</div>';return;}
   if(ph==='board'){v.innerHTML='<div class="center"><div class="huge">🏆</div><div class="big">第 '+(st.q+1)+' 題後排名</div><p class="m">你 You：<b style="color:#fff;font-size:20px">'+m.s+' 分 · 第 '+m.k+' 名</b></p>'+leaderboard()+'</div>';return;}
   var hdr='<div class="hdr"><span>第 <b>'+(st.q+1)+'</b> / '+st.n+' 題'+(st.q===st.n-1?' ⭐雙倍':'')+'</span><span id="tt"></span></div>';
   var removed=(st.rm||{})[m.t]||[];
-  if(ph==='question'){
-    if(m.a>=0){v.innerHTML=hdr+'<div class="bar"><i id="tb"></i></div><div class="center"><p class="m">已鎖定 Locked in</p><div class="corner" style="background:'+CC[m.a]+'">'+SHP[m.a]+'</div><div class="big">請行去 '+LET[m.a]+' 角！</div><p class="m">Go to corner '+LET[m.a]+'</p></div>';return;}
+  if(ph==='question'||ph==='explain'){
     var used=st.fu&&st.fu[m.t]!=null;
-    v.innerHTML=hdr+'<div class="bar"><i id="tb"></i></div><div class="grid">'+[0,1,2,3].map(function(i){return '<button type="button" class="tile" data-o="'+i+'" style="background:'+CC[i]+'" '+(removed.indexOf(i)>=0?'disabled':'')+' aria-label="'+LET[i]+'">'+SHP[i]+'<small>'+LET[i]+'</small></button>';}).join('')+'</div>'+
-      '<button type="button" class="f50" id="f50" '+(used?'disabled':'')+'>'+(used?'50:50 已使用 used':'🎯 全隊 50:50（每隊一次）')+'</button>';
+    var note=st.pz?'⏸ 暫停中 Paused':(a>=0?'已揀 '+SHP[a]+' '+LET[a]+' → 請行去 '+LET[a]+' 角 · 揭曉前可改':'請揀答案 Choose your answer');
+    if(ph==='explain'&&!st.pz)note='🎤 解說時間 · '+(a>=0?'已揀 '+LET[a]+'，被說服可以轉角改答案':'請揀答案');
+    v.innerHTML=hdr+(ph==='question'?'<div class="bar"><i id="tb"></i></div>':'')+'<div class="note">'+note+'</div>'+
+      '<div class="grid">'+[0,1,2,3].map(function(i){var cls='tile'+(a===i?' sel':(a>=0?' dim':''));return '<button type="button" class="'+cls+'" data-o="'+i+'" style="background:'+CC[i]+'" '+(removed.indexOf(i)>=0?'disabled':'')+' aria-label="'+LET[i]+'">'+SHP[i]+'<small>'+LET[i]+'</small></button>';}).join('')+'</div>'+
+      (ph==='question'?'<button type="button" class="f50" id="f50" '+(used?'disabled':'')+'>'+(used?'50:50 已使用 used':'🎯 全組 50:50（每組一次）')+'</button>':'');
     Array.prototype.forEach.call(v.querySelectorAll('[data-o]'),function(b){b.addEventListener('click',function(){pick(+b.dataset.o);});});
-    var f=$('f50');if(f&&!used)f.addEventListener('click',function(){if(confirm('全隊只可用一次，確定？ Use your team 50:50 now?'))send({k:'f'});});
+    var f=$('f50');if(f&&!used)f.addEventListener('click',function(){if(confirm('全組只可用一次，確定？ Use your group 50:50 now?'))send({k:'f'});});
     return;}
   if(ph==='reveal'){var r=m.r||{ok:0,pts:0};
     var tags=(r.st>=2?'<span class="chip">🔥 連勝 '+r.st+'</span>':'')+(r.sb?'<span class="chip">連勝加分 +'+r.sb+'</span>':'');
@@ -175,10 +177,10 @@ function render(){
     if(lastReveal!==String(st.q)){lastReveal=String(st.q);if(r.ok){SFX.correct();vib([60,40,60]);}else{SFX.wrong();vib(300);}}
     return;}
 }
-function pick(i){if(!st)return;SFX.unlock();if(send({k:'a',q:st.q,c:i})){var m=me();if(m)m.a=i;lastKey='';render();vib(30);SFX.join();}}
+function pick(i){if(!st||st.pz)return;SFX.unlock();var m=me();if(m&&myAns(m)===i)return;if(send({k:'a',q:st.q,c:i})){localPick=i;localQ=st.q;lastKey='';render();vib(30);SFX.join();}}
 var lastSec=-1;
-setInterval(function(){if(!st||st.ph!=='question')return;var left=remaining()/1000,b=$('tb'),tt=$('tt');if(b)b.style.width=Math.min(100,left/Math.max(1,st.dur)*100)+'%';if(tt)tt.textContent='⏱ '+Math.ceil(left)+'s';
-  var s=Math.ceil(left);if(s!==lastSec){lastSec=s;if(s>0&&s<=5)SFX.tick(true);}},250);
+setInterval(function(){if(!st||st.ph!=='question')return;var left=remaining()/1000,b=$('tb'),tt=$('tt');if(b)b.style.width=Math.min(100,left/Math.max(1,st.dur)*100)+'%';if(tt)tt.textContent=left>0?'⏱ '+Math.ceil(left)+'s':'⏰ 時間到 · 仍可改';
+  var s=Math.ceil(left);if(s!==lastSec){lastSec=s;if(s>0&&s<=5&&!st.pz)SFX.tick();}},250);
 function start(){
   pid=L('pid');if(!pid){pid='p'+Math.random().toString(36).slice(2,10);L('pid',pid);}
   name=L('name')||'';team=L('team')||'';
